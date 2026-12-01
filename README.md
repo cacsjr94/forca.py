@@ -2,9 +2,9 @@
 
 Projeto prático da disciplina **Programação em Python**.
 
-## Integrantes:
+## Integrante
 
-- Integrante 1: Carlos Correa
+- Carlos Correa
 
 ## Objetivo do jogo
 
@@ -154,34 +154,31 @@ Exemplo:
 | 4 | `while` e `for` coerentes com a lógica | `while` no loop principal; `for` ao desenhar letras, boneco e histórico |
 | 5 | Listas e tuplas para organizar dados | Listas de palavras/letras; tuplas de cores, partes do corpo e colunas |
 | 6 | Dicionários para informações relacionadas | Cada palavra, o estado da partida, os botões e as fontes |
-| 7 | Pelo menos três funções criadas pelo grupo | 26 funções próprias, separadas por responsabilidade |
+| 7 | Pelo menos três funções criadas | 26 funções próprias, separadas por responsabilidade |
 | 8 | Salvar informações em arquivo `.txt` | `salvar_resultado` grava data, palavra, resultado, erros e pontos |
 | 9 | Consultar resultados/pontuação/histórico | Tela **HISTÓRICO** lê o arquivo e mostra as últimas partidas |
 | 10 | Tratar entradas inválidas sem encerrar | Clique fora, letra repetida, tecla inválida, arquivo ausente e linha corrompida |
 
 ## Perguntas da defesa
 
-> As respostas abaixo são uma base. Cada integrante deve adaptar a
-> **Pergunta 2** e a **Pergunta 3** para a parte que realmente desenvolveu.
-
 ### Pergunta 1 — Quais estruturas ou conceitos de Python você utilizou diretamente?
 
-Utilizamos **condicionais** (`if/elif/else`) para controlar o menu, a validação
+Utilizei **condicionais** (`if/elif/else`) para controlar o menu, a validação
 das letras e o fim da partida; **`while`** no laço principal da janela e
 **`for`** para percorrer letras, partes do boneco e linhas do histórico.
-Organizamos os dados com **listas** (banco de palavras, letras tentadas),
+Organizei os dados com **listas** (banco de palavras, letras tentadas),
 **tuplas** (cores RGB, partes do corpo, colunas da tabela) e **dicionários**
 (cada palavra, o estado da partida, os botões e as fontes). O jogo tem
 **26 funções** próprias e usa **manipulação de arquivos** para gravar e ler o
-`historico.txt`. Também usamos `random.choice` para sortear palavras e frases,
+`historico.txt`. Também usei `random.choice` para sortear palavras e frases,
 `datetime` para a data/hora, `try/except` para tratar falhas de arquivo,
 f-strings para montar textos e a biblioteca **Pygame** para a interface.
 
 ### Pergunta 2 — Qual foi a maior dificuldade encontrada durante o desenvolvimento?
 
 A maior dificuldade foi **separar a lógica do jogo da interface gráfica**: o
-Pygame precisa redesenhar a tela várias vezes por segundo, então não podíamos
-usar `input()` nem laços que travassem a janela. Também tivemos que garantir
+Pygame precisa redesenhar a tela várias vezes por segundo, então não pude
+usar `input()` nem laços que travassem a janela. Também precisei garantir
 que o jogo não quebrasse com **entradas inválidas** (clique fora dos botões,
 letra repetida, tecla que não é letra) nem com problemas no **arquivo de
 histórico** (arquivo inexistente ou linha corrompida). Por fim, ajustar o
@@ -190,16 +187,15 @@ sobreposição exigiu várias rodadas de teste visual.
 
 ### Pergunta 3 — Como você contribuiu para resolver essa dificuldade?
 
-Dividimos o projeto em funções pequenas e com responsabilidade única, o que
+Organizei o código em funções pequenas e com responsabilidade única, o que
 permitiu testar a lógica **sem abrir a janela** (usando o driver `dummy` do
-SDL). Criamos um script de testes que simula cliques e teclas e verifica
+SDL). Criei um script de testes que simula cliques e teclas e verifica
 vitória, derrota, letra repetida, clique inválido e leitura/escrita do
-arquivo. Para o visual, geramos capturas de tela de cada estado e revisamos
-posições e tamanhos de fonte. No arquivo, usamos `try/except` e ignoramos
-linhas inválidas, garantindo que o jogo continue funcionando mesmo com dados
-corrompidos. Cada integrante ficou responsável por uma frente (lógica,
-desenho/interface e arquivos/testes), mas todos revisaram o código completo
-para a defesa individual.
+arquivo. Para o visual, gerei capturas de tela de cada estado e revisei
+posições e tamanhos de fonte. No arquivo, usei `try/except` e ignorei linhas
+inválidas, garantindo que o jogo continue funcionando mesmo com dados
+corrompidos. Desenvolvi o projeto sozinho, mas revisei todo o código para
+conseguir explicá-lo na defesa individual.
 
 ## Tratamento de entradas inválidas
 
@@ -224,17 +220,6 @@ As configurações ficam no topo do `main.py`:
 | Acrescentar uma palavra | adicionar um dicionário na lista `PALAVRAS` |
 | Mostrar mais partidas no histórico | `LIMITE_HISTORICO = 8` |
 
-## Divisão sugerida do trio
-
-| Integrante | Responsabilidade |
-|---|---|
-| Aluno 1 | Lógica do jogo: estados, regras, condicionais, laços e pontuação |
-| Aluno 2 | Estruturas de dados: listas, tuplas, dicionários e funções de desenho |
-| Aluno 3 | Arquivos e integração: `historico.txt`, tela de histórico, testes e README |
-
-Todos os integrantes devem testar o jogo e saber explicar o código completo,
-pois a defesa é individual.
-
 ## Checklist antes da entrega
 
 - [ ] O jogo abre e funciona sem erros.
@@ -242,6 +227,6 @@ pois a defesa é individual.
 - [ ] As regras e os objetivos estão definidos.
 - [ ] Todos os conteúdos obrigatórios foram utilizados.
 - [ ] O `historico.txt` é criado e consultado corretamente.
-- [ ] Os três integrantes participaram dos testes.
+- [ ] Testei o jogo em todas as telas.
 - [ ] Todos conseguem explicar o funcionamento do código.
 - [ ] Código-fonte e arquivos estão organizados para entrega.
