@@ -13,7 +13,10 @@ import random
 import string
 from datetime import datetime
 
-import pygame
+try:
+    import pygame
+except ImportError:
+    raise SystemExit("Pygame não encontrado. Instale com: python -m pip install pygame")
 
 # ---------------------------------------------------------------------------
 # CONFIGURAÇÕES (altere aqui para testar mudanças ao vivo)
@@ -459,6 +462,15 @@ def desenhar_historico(tela, fontes, mouse_pos):
             desenhar_texto(tela, dados["pontos"], fontes["mono"], COR_DESTAQUE,
                            topleft=(750, y))
             y += 36
+
+    # Legenda explicando cada campo do histórico.
+    pygame.draw.line(tela, COR_BOTAO, (60, 482), (840, 482), 1)
+    desenhar_texto(tela, "Campos separados por ;  |  data/hora = fim da partida",
+                   fontes["pequena"], COR_SUAVE, topleft=(60, 492))
+    desenhar_texto(tela, "palavra = secreta  |  resultado = VITÓRIA ou DERROTA",
+                   fontes["pequena"], COR_SUAVE, topleft=(60, 514))
+    desenhar_texto(tela, "erros = letras erradas (0 a 6)  |  pontos = total",
+                   fontes["pequena"], COR_SUAVE, topleft=(60, 536))
 
     desenhar_botao(tela, obter_botao_voltar(), "VOLTAR AO MENU",
                    fontes["subtitulo"], mouse_pos)
