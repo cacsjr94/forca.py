@@ -2,11 +2,9 @@
 
 Projeto prático da disciplina **Programação em Python**.
 
-## Integrantes do trio
+## Integrantes:
 
-- Integrante 1: ______________________________
-- Integrante 2: ______________________________
-- Integrante 3: ______________________________
+- Integrante 1: Carlos Correa
 
 ## Objetivo do jogo
 
