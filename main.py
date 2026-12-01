@@ -165,10 +165,12 @@ def obter_botoes_menu():
 
 
 def obter_botao_voltar():
+    """Retângulo do botão 'Voltar ao menu', usado nas telas de instruções e histórico."""
     return pygame.Rect(LARGURA // 2 - 140, 588, 280, 48)
 
 
 def obter_botoes_fim():
+    """Retângulos dos botões 'Jogar novamente' e 'Menu' da tela de resultado."""
     return {
         "novamente": pygame.Rect(480, 480, 300, 50),
         "menu": pygame.Rect(480, 540, 300, 50),
@@ -205,7 +207,10 @@ def iniciar_partida():
 
 
 def salvar_resultado(partida):
-    """Grava uma linha no historico.txt. Devolve True se deu certo."""
+    """Grava o resultado da partida no historico.txt.
+
+    Devolve True se deu certo e False em caso de erro de arquivo.
+    """
     linha = ";".join((
         datetime.now().strftime("%d/%m/%Y %H:%M"),
         partida["palavra"]["palavra"],
@@ -222,7 +227,11 @@ def salvar_resultado(partida):
 
 
 def jogar_letra(partida, letra):
-    """Processa uma letra escolhida pelo jogador."""
+    """Processa uma letra escolhida pelo jogador.
+
+    Atualiza a lista de letras, a pontuação e a mensagem. Se a partida
+    já terminou, não faz nada (evita salvar o histórico duas vezes).
+    """
     if partida["resultado"] is not None:
         return  # partida encerrada: não altera nada
 
@@ -256,7 +265,10 @@ def jogar_letra(partida, letra):
 
 
 def carregar_historico():
-    """Lê o historico.txt e devolve a lista de linhas válidas."""
+    """Lê o historico.txt e devolve a lista de linhas válidas.
+
+    Se o arquivo não existir ou tiver erro, devolve uma lista vazia.
+    """
     try:
         with open(ARQUIVO_HISTORICO, "r", encoding="utf-8") as arquivo:
             return [linha.strip().lstrip("\ufeff")
@@ -266,7 +278,10 @@ def carregar_historico():
 
 
 def interpretar_linha(linha):
-    """Converte uma linha do arquivo em dicionário. Ignora linhas inválidas."""
+    """Converte uma linha do arquivo em dicionário.
+
+    Devolve None se a linha não tiver exatamente 5 campos separados por ';'.
+    """
     partes = linha.split(";")
     if len(partes) != 5:
         return None
@@ -283,7 +298,11 @@ def interpretar_linha(linha):
 # Tratamento de cliques e teclas
 # ---------------------------------------------------------------------------
 def tratar_clique(posicao, estado, partida):
-    """Atualiza o estado do jogo a partir de um clique do mouse."""
+    """Atualiza o estado do jogo a partir de um clique do mouse.
+
+    Recebe a posição (x, y), o estado atual e a partida. Devolve o novo
+    estado e a partida (que pode ser uma partida nova, no caso de 'JOGAR').
+    """
     if estado == "menu":
         for nome, retangulo in obter_botoes_menu().items():
             if retangulo.collidepoint(posicao):
@@ -318,7 +337,11 @@ def tratar_clique(posicao, estado, partida):
 
 
 def tratar_tecla(evento, estado, partida):
-    """Atualiza o estado do jogo a partir do teclado do computador."""
+    """Atualiza o estado do jogo a partir do teclado do computador.
+
+    Trata ESC (voltar/sair) e letras de A a Z. Ignora teclas que não
+    são letras.
+    """
     if evento.key == pygame.K_ESCAPE:
         if estado == "menu":
             return "sair", partida
@@ -338,6 +361,7 @@ def tratar_tecla(evento, estado, partida):
 # Telas
 # ---------------------------------------------------------------------------
 def desenhar_menu(tela, fontes, mouse_pos):
+    """Desenha o menu inicial com o título e os quatro botões."""
     desenhar_texto(tela, "FORCA", fontes["titulo"], COR_DESTAQUE,
                    centro=(LARGURA // 2, 130))
     desenhar_texto(tela, "Descubra a palavra antes que o boneco fique completo",
@@ -358,6 +382,7 @@ def desenhar_menu(tela, fontes, mouse_pos):
 
 
 def desenhar_instrucoes(tela, fontes, mouse_pos):
+    """Desenha a tela de instruções com as regras e o botão de voltar."""
     desenhar_texto(tela, "COMO JOGAR", fontes["subtitulo"], COR_DESTAQUE,
                    centro=(LARGURA // 2, 70))
 
@@ -390,6 +415,7 @@ def desenhar_instrucoes(tela, fontes, mouse_pos):
 
 
 def desenhar_historico(tela, fontes, mouse_pos):
+    """Desenha a tela de histórico lendo as partidas do arquivo."""
     desenhar_texto(tela, "HISTÓRICO", fontes["subtitulo"], COR_DESTAQUE,
                    centro=(LARGURA // 2, 60))
 
@@ -528,6 +554,7 @@ def desenhar_teclado(tela, partida, fontes, mouse_pos):
 
 
 def desenhar_jogo(tela, partida, fontes, mouse_pos):
+    """Desenha a tela de jogo: palavra, forca, teclado e balão de fala."""
     expressao = "preocupado" if partida["erros"] >= max(1, MAX_ERROS - 1) else "normal"
 
     desenhar_texto(tela, f"Categoria: {partida['palavra']['categoria']}",
@@ -560,6 +587,7 @@ def desenhar_jogo(tela, partida, fontes, mouse_pos):
 
 
 def desenhar_fim(tela, partida, fontes, mouse_pos):
+    """Desenha a tela final com o boneco, a fala e o resultado da partida."""
     venceu = partida["resultado"] == "VITORIA"
     cor = COR_ACERTO if venceu else COR_ERRO
     titulo = "VOCÊ VENCEU!" if venceu else "FIM DE JOGO"
@@ -619,6 +647,7 @@ def desenhar_tela(tela, estado, partida, fontes, mouse_pos):
 # Loop principal
 # ---------------------------------------------------------------------------
 def main():
+    """Laço principal do jogo: inicializa o Pygame e roda até o jogador sair."""
     pygame.init()
     pygame.display.set_caption("Forca - Projeto de Python")
     tela = pygame.display.set_mode((LARGURA, ALTURA))
@@ -634,6 +663,7 @@ def main():
     while rodando:
         mouse_pos = pygame.mouse.get_pos()
 
+        # Trata os eventos (fechar, clique, tecla).
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 rodando = False
@@ -642,10 +672,12 @@ def main():
             elif evento.type == pygame.KEYDOWN:
                 estado, partida = tratar_tecla(evento, estado, partida)
 
+        # Se o jogador escolheu sair, encerra.
         if estado == "sair":
             rodando = False
             continue
 
+        # Desenha a tela do estado atual e atualiza a janela.
         desenhar_tela(tela, estado, partida, fontes, mouse_pos)
         pygame.display.flip()
         relogio.tick(FPS)
