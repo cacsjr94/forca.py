@@ -2,12 +2,14 @@
 FORCA - Projeto prático de Programação em Python
 ================================================
 
-Jogo da forca com interface gráfica feita em Pygame.
+Jogo da forca com interface gráfica em Pygame, tema noir, animações
+leves e três níveis de dificuldade.
 
 Conteúdos obrigatórios: if/elif/else, while, for, listas, tuplas,
 dicionários, funções e arquivos (leitura e escrita).
 """
 
+import math
 import os
 import random
 import string
@@ -23,51 +25,109 @@ except ImportError:
 # ---------------------------------------------------------------------------
 LARGURA, ALTURA = 900, 650
 FPS = 60
-MAX_ERROS = 6                    # número de partes do boneco
+MAX_ERROS = 6                    # limite padrão quando não há nível
 PONTOS_POR_ACERTO = 10           # pontos por letra correta
 BONUS_POR_ERRO_RESTANTE = 5      # bônus ao vencer
 LIMITE_HISTORICO = 8             # partidas mostradas na tela
+ERROS_PARA_REVELAR = 3           # erros necessários para liberar a dica
 ARQUIVO_HISTORICO = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "historico.txt"
 )
 
-# Cores do jogo (tuplas RGB)
-COR_FUNDO = (18, 22, 35)
-COR_PAINEL = (30, 36, 54)
-COR_BOTAO = (44, 52, 76)
-COR_BORDA = (70, 82, 116)
-COR_TEXTO = (235, 238, 245)
-COR_SUAVE = (150, 160, 185)
-COR_DESTAQUE = (90, 170, 255)
-COR_ACERTO = (80, 200, 130)
-COR_ERRO = (235, 90, 100)
-COR_AVISO = (245, 190, 90)
-COR_BALAO = (248, 244, 232)
-COR_BALAO_TEXTO = (30, 34, 50)
+# Cores do jogo (tuplas RGB) - tema noir/mistério
+COR_FUNDO = (10, 12, 20)
+COR_PAINEL = (30, 28, 36)
+COR_BOTAO = (48, 44, 58)
+COR_BORDA = (128, 104, 72)
+COR_TEXTO = (240, 232, 214)
+COR_SUAVE = (154, 146, 132)
+COR_DESTAQUE = (236, 186, 92)
+COR_ACERTO = (110, 200, 140)
+COR_ERRO = (224, 88, 88)
+COR_AVISO = (244, 196, 104)
+COR_BALAO = (244, 236, 214)
+COR_BALAO_TEXTO = (32, 28, 24)
+COR_MADEIRA = (152, 110, 68)
+COR_HOLOFOTE = (54, 48, 42)
+
+# Níveis de dificuldade: limite de erros e tamanho das palavras.
+DIFICULDADES = {
+    "FACIL": {
+        "rotulo": "FÁCIL",
+        "max_erros": 6,
+        "min_letras": 0,
+        "max_letras": 6,
+        "descricao": "até 6 letras",
+    },
+    "MEDIO": {
+        "rotulo": "MÉDIO",
+        "max_erros": 5,
+        "min_letras": 7,
+        "max_letras": 8,
+        "descricao": "de 7 a 8 letras",
+    },
+    "DIFICIL": {
+        "rotulo": "DIFÍCIL",
+        "max_erros": 4,
+        "min_letras": 9,
+        "max_letras": 99,
+        "descricao": "9 letras ou mais",
+    },
+}
+ORDEM_DIFICULDADES = ("FACIL", "MEDIO", "DIFICIL")
+DIFICULDADE_ATUAL = "MEDIO"
+ESTRELAS = []   # preenchida uma vez por preparar_estrelas()
 
 # Banco de palavras: lista de dicionários (sem acentos).
+# A dica exibida no jogo vem da categoria, não da palavra.
 PALAVRAS = [
-    {"palavra": "PYTHON", "dica": "Linguagem de programação", "categoria": "Tecnologia"},
-    {"palavra": "COMPUTADOR", "dica": "Máquina que processa dados", "categoria": "Tecnologia"},
-    {"palavra": "TECLADO", "dica": "Dispositivo com letras", "categoria": "Tecnologia"},
-    {"palavra": "ELEFANTE", "dica": "Maior animal terrestre", "categoria": "Animais"},
-    {"palavra": "GIRAFA", "dica": "Animal de pescoço comprido", "categoria": "Animais"},
-    {"palavra": "TARTARUGA", "dica": "Animal lento com casco", "categoria": "Animais"},
-    {"palavra": "BANANA", "dica": "Fruta amarela e alongada", "categoria": "Frutas"},
-    {"palavra": "MORANGO", "dica": "Fruta vermelha com sementes", "categoria": "Frutas"},
-    {"palavra": "ABACAXI", "dica": "Fruta com coroa de folhas", "categoria": "Frutas"},
-    {"palavra": "BRASIL", "dica": "País da América do Sul", "categoria": "Países"},
-    {"palavra": "JAPAO", "dica": "País asiático do sushi", "categoria": "Países"},
-    {"palavra": "CANADA", "dica": "País da folha de bordo", "categoria": "Países"},
-    {"palavra": "FUTEBOL", "dica": "Esporte com bola e gol", "categoria": "Esportes"},
-    {"palavra": "NATACAO", "dica": "Esporte praticado na piscina", "categoria": "Esportes"},
-    {"palavra": "XADREZ", "dica": "Jogo de tabuleiro com reis", "categoria": "Jogos"},
-    {"palavra": "VIOLAO", "dica": "Instrumento de cordas", "categoria": "Música"},
-    {"palavra": "GUITARRA", "dica": "Instrumento de cordas e amplificador", "categoria": "Música"},
-    {"palavra": "MONTANHA", "dica": "Grande elevação de terreno", "categoria": "Natureza"},
-    {"palavra": "OCEANO", "dica": "Grande massa de água salgada", "categoria": "Natureza"},
-    {"palavra": "BIBLIOTECA", "dica": "Local com muitos livros", "categoria": "Lugares"},
+    {"palavra": "PYTHON", "categoria": "Tecnologia"},
+    {"palavra": "COMPUTADOR", "categoria": "Tecnologia"},
+    {"palavra": "TECLADO", "categoria": "Tecnologia"},
+    {"palavra": "ELEFANTE", "categoria": "Animais"},
+    {"palavra": "GIRAFA", "categoria": "Animais"},
+    {"palavra": "TARTARUGA", "categoria": "Animais"},
+    {"palavra": "BANANA", "categoria": "Frutas"},
+    {"palavra": "MORANGO", "categoria": "Frutas"},
+    {"palavra": "ABACAXI", "categoria": "Frutas"},
+    {"palavra": "BRASIL", "categoria": "Países"},
+    {"palavra": "JAPAO", "categoria": "Países"},
+    {"palavra": "CANADA", "categoria": "Países"},
+    {"palavra": "FUTEBOL", "categoria": "Esportes"},
+    {"palavra": "NATACAO", "categoria": "Esportes"},
+    {"palavra": "XADREZ", "categoria": "Jogos"},
+    {"palavra": "VIOLAO", "categoria": "Música"},
+    {"palavra": "GUITARRA", "categoria": "Música"},
+    {"palavra": "MONTANHA", "categoria": "Natureza"},
+    {"palavra": "OCEANO", "categoria": "Natureza"},
+    {"palavra": "BIBLIOTECA", "categoria": "Lugares"},
+    {"palavra": "ALGORITMO", "categoria": "Tecnologia"},
+    {"palavra": "BORBOLETA", "categoria": "Animais"},
+    {"palavra": "DINOSSAURO", "categoria": "Animais"},
+    {"palavra": "ESQUELETO", "categoria": "Corpo"},
+    {"palavra": "GIRASSOL", "categoria": "Natureza"},
+    {"palavra": "LABIRINTO", "categoria": "Lugares"},
+    {"palavra": "RELOGIO", "categoria": "Objetos"},
+    {"palavra": "TEMPESTADE", "categoria": "Natureza"},
+    {"palavra": "CHOCOLATE", "categoria": "Comidas"},
+    {"palavra": "PIPOCA", "categoria": "Comidas"},
 ]
+
+# Dicas simples: apenas o tema, sem entregar a palavra.
+DICAS_CATEGORIA = {
+    "Tecnologia": "Pense em algo do mundo da tecnologia.",
+    "Animais": "Pense em um animal.",
+    "Frutas": "Pense em uma fruta.",
+    "Países": "Pense em um país.",
+    "Esportes": "Pense em um esporte.",
+    "Jogos": "Pense em um jogo.",
+    "Música": "Pense em algo da música.",
+    "Natureza": "Pense em algo da natureza.",
+    "Lugares": "Pense em um lugar.",
+    "Corpo": "Pense em uma parte do corpo.",
+    "Objetos": "Pense em um objeto do dia a dia.",
+    "Comidas": "Pense em uma comida.",
+}
 
 # Cada parte do boneco é uma tupla: ("circulo", centro, raio)
 # ou ("linha", inicio, fim).
@@ -125,24 +185,79 @@ def desenhar_texto(tela, texto, fonte, cor, centro=None, topleft=None):
     return retangulo
 
 
+def preparar_estrelas():
+    """Cria as estrelas do fundo uma única vez (lista de tuplas)."""
+    global ESTRELAS
+    if ESTRELAS:
+        return
+    for _ in range(60):
+        ESTRELAS.append((
+            random.randint(0, LARGURA),
+            random.randint(0, ALTURA),
+            random.random() * math.tau,
+            random.choice((1, 1, 2)),
+        ))
+
+
+def desenhar_fundo(tela, ticks):
+    """Desenha o fundo noir: holofote, estrelas piscando e vinheta."""
+    preparar_estrelas()
+    tela.fill(COR_FUNDO)
+
+    # Holofote: círculos do maior para o menor, ficando mais claro no centro.
+    for passo in range(28, 0, -1):
+        raio = passo * 21
+        fator = (28 - passo) / 28
+        cor = (
+            int(COR_FUNDO[0] + (COR_HOLOFOTE[0] - COR_FUNDO[0]) * fator),
+            int(COR_FUNDO[1] + (COR_HOLOFOTE[1] - COR_FUNDO[1]) * fator),
+            int(COR_FUNDO[2] + (COR_HOLOFOTE[2] - COR_FUNDO[2]) * fator),
+        )
+        pygame.draw.circle(tela, cor, (320, 300), raio)
+
+    # Estrelas: o brilho muda devagar com o tempo.
+    for x, y, fase, tamanho in ESTRELAS:
+        brilho = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(ticks / 600 + fase))
+        cor = (
+            int(COR_SUAVE[0] * brilho),
+            int(COR_SUAVE[1] * brilho),
+            int(COR_SUAVE[2] * brilho),
+        )
+        pygame.draw.circle(tela, cor, (x, y), tamanho)
+
+
 def desenhar_botao(tela, retangulo, rotulo, fonte, mouse_pos=None):
-    """Desenha um botão com borda."""
-    pygame.draw.rect(tela, COR_BOTAO, retangulo, border_radius=10)
-    pygame.draw.rect(tela, COR_BORDA, retangulo, width=2, border_radius=10)
-    desenhar_texto(tela, rotulo, fonte, COR_TEXTO, centro=retangulo.center)
+    """Desenha um botão e destaca quando o mouse está em cima."""
+    sobre = mouse_pos is not None and retangulo.collidepoint(mouse_pos)
+    fundo = COR_DESTAQUE if sobre else COR_BOTAO
+    borda = COR_TEXTO if sobre else COR_BORDA
+    cor_texto = COR_FUNDO if sobre else COR_TEXTO
+
+    pygame.draw.rect(tela, fundo, retangulo, border_radius=10)
+    pygame.draw.rect(tela, borda, retangulo, width=3 if sobre else 2,
+                     border_radius=10)
+    desenhar_texto(tela, rotulo, fonte, cor_texto, centro=retangulo.center)
 
 
-def desenhar_balao(tela, texto, fonte, x, y, largura, ancora, lado, cor):
-    """Desenha um balão de fala simples, sem animação."""
+def desenhar_balao(tela, texto, fonte, x, y, largura, ancora, lado, cor,
+                   inicio=None):
+    """Desenha um balão de fala; se `inicio` for informado, faz um pop."""
     altura = 52
-    retangulo = pygame.Rect(x, y, largura, altura)
+    escala = 1.0
+    if inicio is not None:
+        decorrido = pygame.time.get_ticks() - inicio
+        escala = 0.88 + 0.12 * min(1.0, max(0.0, decorrido / 180))
+
+    largura_anim = int(largura * escala)
+    altura_anim = int(altura * escala)
+    retangulo = pygame.Rect(x, y, largura_anim, altura_anim)
 
     if lado == "esquerda":
         base1 = (x, y + 18)
         base2 = (x, y + 36)
     else:  # lado == "baixo"
-        base1 = (x + 30, y + altura)
-        base2 = (x + 60, y + altura)
+        base1 = (x + 30, y + altura_anim)
+        base2 = (x + 60, y + altura_anim)
 
     pygame.draw.polygon(tela, COR_BALAO, (base1, base2, ancora))
     pygame.draw.line(tela, cor, base1, ancora, 2)
@@ -157,14 +272,24 @@ def desenhar_balao(tela, texto, fonte, x, y, largura, ancora, lado, cor):
 # Posição dos botões
 # ---------------------------------------------------------------------------
 def obter_botoes_menu():
-    """Dicionário com os quatro botões do menu inicial."""
+    """Dicionário com os cinco botões do menu inicial."""
     x = LARGURA // 2 - 130
     return {
-        "jogar": pygame.Rect(x, 310, 260, 56),
-        "instrucoes": pygame.Rect(x, 382, 260, 56),
-        "historico": pygame.Rect(x, 454, 260, 56),
-        "sair": pygame.Rect(x, 526, 260, 56),
+        "jogar": pygame.Rect(x, 275, 260, 52),
+        "instrucoes": pygame.Rect(x, 339, 260, 52),
+        "historico": pygame.Rect(x, 403, 260, 52),
+        "dificuldade": pygame.Rect(x, 467, 260, 52),
+        "sair": pygame.Rect(x, 531, 260, 52),
     }
+
+
+def alternar_dificuldade():
+    """Passa para o próximo nível: FÁCIL -> MÉDIO -> DIFÍCIL."""
+    global DIFICULDADE_ATUAL
+    posicao = ORDEM_DIFICULDADES.index(DIFICULDADE_ATUAL)
+    DIFICULDADE_ATUAL = ORDEM_DIFICULDADES[
+        (posicao + 1) % len(ORDEM_DIFICULDADES)
+    ]
 
 
 def obter_botao_voltar():
@@ -195,15 +320,42 @@ def criar_botoes_letras():
 # ---------------------------------------------------------------------------
 # Lógica da partida
 # ---------------------------------------------------------------------------
-def iniciar_partida():
-    """Cria o dicionário que guarda o estado de uma partida."""
+def iniciar_partida(dificuldade=None):
+    """Cria o dicionário que guarda o estado de uma partida.
+
+    Sem argumento, usa MAX_ERROS e todas as palavras (modo compatível
+    com os testes). Com um nível, filtra as palavras pelo tamanho e
+    define o limite de erros daquele nível.
+    """
+    if dificuldade is None:
+        max_erros = MAX_ERROS
+        candidatas = PALAVRAS
+        nivel = "PERSONALIZADO"
+    else:
+        config = DIFICULDADES[dificuldade]
+        max_erros = config["max_erros"]
+        candidatas = [
+            palavra for palavra in PALAVRAS
+            if config["min_letras"] <= len(palavra["palavra"])
+            <= config["max_letras"]
+        ]
+        if not candidatas:
+            candidatas = PALAVRAS
+        nivel = dificuldade
+
     return {
-        "palavra": random.choice(PALAVRAS),
+        "palavra": random.choice(candidatas),
         "letras": [],
         "erros": 0,
+        "max_erros": max_erros,
+        "dificuldade": nivel,
         "pontos": 0,
         "mensagem": "Escolha uma letra para começar.",
         "mensagem_cor": COR_SUAVE,
+        "balao_inicio": pygame.time.get_ticks(),
+        "anim_erro": -1,
+        "anim_inicio": 0,
+        "fim_inicio": 0,     # marca o começo da animação final
         "resultado": None,   # None, "VITORIA" ou "DERROTA"
         "salvo": True,
     }
@@ -242,6 +394,7 @@ def jogar_letra(partida, letra):
     if letra in partida["letras"]:
         partida["mensagem"] = random.choice(FRASES_REPETIDA)
         partida["mensagem_cor"] = COR_AVISO
+        partida["balao_inicio"] = pygame.time.get_ticks()
         return
 
     partida["letras"].append(letra)
@@ -253,18 +406,25 @@ def jogar_letra(partida, letra):
         partida["mensagem_cor"] = COR_ACERTO
     else:
         partida["erros"] += 1
+        partida["anim_erro"] = partida["erros"] - 1
+        partida["anim_inicio"] = pygame.time.get_ticks()
         partida["mensagem"] = random.choice(FRASES_ERRO)
         partida["mensagem_cor"] = COR_ERRO
+
+    partida["balao_inicio"] = pygame.time.get_ticks()
 
     # Verificar se a partida terminou.
     palavra = partida["palavra"]["palavra"]
     if all(letra in partida["letras"] for letra in set(palavra)):
         partida["resultado"] = "VITORIA"
-        partida["pontos"] += (MAX_ERROS - partida["erros"]) * BONUS_POR_ERRO_RESTANTE
+        restantes = partida["max_erros"] - partida["erros"]
+        partida["pontos"] += restantes * BONUS_POR_ERRO_RESTANTE
         partida["salvo"] = salvar_resultado(partida)
-    elif partida["erros"] >= MAX_ERROS:
+        partida["fim_inicio"] = pygame.time.get_ticks()
+    elif partida["erros"] >= partida["max_erros"]:
         partida["resultado"] = "DERROTA"
         partida["salvo"] = salvar_resultado(partida)
+        partida["fim_inicio"] = pygame.time.get_ticks()
 
 
 def carregar_historico():
@@ -310,7 +470,10 @@ def tratar_clique(posicao, estado, partida):
         for nome, retangulo in obter_botoes_menu().items():
             if retangulo.collidepoint(posicao):
                 if nome == "jogar":
-                    return "jogo", iniciar_partida()
+                    return "jogo", iniciar_partida(DIFICULDADE_ATUAL)
+                elif nome == "dificuldade":
+                    alternar_dificuldade()
+                    return "menu", partida
                 elif nome == "sair":
                     return "sair", partida
                 return nome, partida
@@ -328,12 +491,13 @@ def tratar_clique(posicao, estado, partida):
                 return "jogo", partida
         partida["mensagem"] = "Clique em uma letra do teclado, por favor."
         partida["mensagem_cor"] = COR_AVISO
+        partida["balao_inicio"] = pygame.time.get_ticks()
 
     elif estado == "fim" and partida is not None:
         for nome, retangulo in obter_botoes_fim().items():
             if retangulo.collidepoint(posicao):
                 if nome == "novamente":
-                    return "jogo", iniciar_partida()
+                    return "jogo", iniciar_partida(DIFICULDADE_ATUAL)
                 return "menu", partida
 
     return estado, partida
@@ -364,24 +528,28 @@ def tratar_tecla(evento, estado, partida):
 # Telas
 # ---------------------------------------------------------------------------
 def desenhar_menu(tela, fontes, mouse_pos):
-    """Desenha o menu inicial com o título e os quatro botões."""
+    """Desenha o menu inicial com o título, o nível e os cinco botões."""
     desenhar_texto(tela, "FORCA", fontes["titulo"], COR_DESTAQUE,
-                   centro=(LARGURA // 2, 130))
+                   centro=(LARGURA // 2, 125))
     desenhar_texto(tela, "Descubra a palavra antes que o boneco fique completo",
-                   fontes["subtitulo"], COR_SUAVE, centro=(LARGURA // 2, 195))
+                   fontes["subtitulo"], COR_SUAVE, centro=(LARGURA // 2, 205))
 
+    config = DIFICULDADES[DIFICULDADE_ATUAL]
     rotulos = {
         "jogar": "JOGAR",
         "instrucoes": "INSTRUÇÕES",
         "historico": "HISTÓRICO",
+        "dificuldade": f"NÍVEL: {config['rotulo']}",
         "sair": "SAIR",
     }
     for nome, retangulo in obter_botoes_menu().items():
-        desenhar_botao(tela, retangulo, rotulos[nome],
-                       fontes["subtitulo"], mouse_pos)
+        fonte = fontes["texto"] if nome == "dificuldade" else fontes["subtitulo"]
+        desenhar_botao(tela, retangulo, rotulos[nome], fonte, mouse_pos)
 
+    desenhar_texto(tela, "Clique em NÍVEL para mudar a dificuldade",
+                   fontes["pequena"], COR_SUAVE, centro=(LARGURA // 2, 600))
     desenhar_texto(tela, "Projeto de Programação em Python",
-                   fontes["pequena"], COR_SUAVE, centro=(LARGURA // 2, 620))
+                   fontes["pequena"], COR_SUAVE, centro=(LARGURA // 2, 625))
 
 
 def desenhar_instrucoes(tela, fontes, mouse_pos):
@@ -389,6 +557,7 @@ def desenhar_instrucoes(tela, fontes, mouse_pos):
     desenhar_texto(tela, "COMO JOGAR", fontes["subtitulo"], COR_DESTAQUE,
                    centro=(LARGURA // 2, 70))
 
+    config = DIFICULDADES[DIFICULDADE_ATUAL]
     linhas = [
         ("OBJETIVO", True),
         ("Descubra a palavra secreta antes de completar o boneco.", False),
@@ -396,7 +565,9 @@ def desenhar_instrucoes(tela, fontes, mouse_pos):
         ("COMO JOGAR", True),
         ("Clique nas letras da tela ou use o teclado do computador.", False),
         (f"Cada letra certa vale {PONTOS_POR_ACERTO} pontos.", False),
-        (f"Cada letra errada desenha uma parte do boneco (máximo de {MAX_ERROS}).", False),
+        ("Cada letra errada desenha uma parte do boneco.", False),
+        (f"Nível atual: {config['rotulo']} — {config['descricao']}, "
+         f"até {config['max_erros']} erros.", False),
         (f"Ao vencer, você ganha {BONUS_POR_ERRO_RESTANTE} pontos por erro restante.", False),
         ("Letras repetidas não contam como erro.", False),
         ("", False),
@@ -469,63 +640,121 @@ def desenhar_historico(tela, fontes, mouse_pos):
                    fontes["pequena"], COR_SUAVE, topleft=(60, 492))
     desenhar_texto(tela, "palavra = secreta  |  resultado = VITÓRIA ou DERROTA",
                    fontes["pequena"], COR_SUAVE, topleft=(60, 514))
-    desenhar_texto(tela, "erros = letras erradas (0 a 6)  |  pontos = total",
+    desenhar_texto(tela, "erros = letras erradas (limite do nível)  |  pontos = total",
                    fontes["pequena"], COR_SUAVE, topleft=(60, 536))
 
     desenhar_botao(tela, obter_botao_voltar(), "VOLTAR AO MENU",
                    fontes["subtitulo"], mouse_pos)
 
 
-def desenhar_rosto(tela, expressao):
-    """Desenha os olhos e a boca do boneco."""
+def desenhar_rosto(tela, expressao, deslocamento=(0, 0)):
+    """Desenha os olhos e a boca do boneco, com deslocamento opcional."""
+    dx, dy = deslocamento
+
+    def p(x, y):
+        """Aplica o deslocamento a um ponto do rosto."""
+        return (x + dx, y + dy)
+
     cor = COR_ERRO if expressao == "morto" else COR_TEXTO
 
     if expressao == "morto":
-        pygame.draw.line(tela, cor, (315, 217), (325, 227), 2)
-        pygame.draw.line(tela, cor, (315, 227), (325, 217), 2)
-        pygame.draw.line(tela, cor, (335, 217), (345, 227), 2)
-        pygame.draw.line(tela, cor, (335, 227), (345, 217), 2)
+        pygame.draw.line(tela, cor, p(315, 217), p(325, 227), 2)
+        pygame.draw.line(tela, cor, p(315, 227), p(325, 217), 2)
+        pygame.draw.line(tela, cor, p(335, 217), p(345, 227), 2)
+        pygame.draw.line(tela, cor, p(335, 227), p(345, 217), 2)
     elif expressao == "feliz":
         pygame.draw.lines(tela, cor, False,
-                          [(315, 223), (320, 218), (325, 223)], 2)
+                          [p(315, 223), p(320, 218), p(325, 223)], 2)
         pygame.draw.lines(tela, cor, False,
-                          [(335, 223), (340, 218), (345, 223)], 2)
+                          [p(335, 223), p(340, 218), p(345, 223)], 2)
     else:
-        pygame.draw.circle(tela, cor, (320, 222), 3)
-        pygame.draw.circle(tela, cor, (340, 222), 3)
+        pygame.draw.circle(tela, cor, p(320, 222), 3)
+        pygame.draw.circle(tela, cor, p(340, 222), 3)
 
     if expressao == "feliz":
         pygame.draw.lines(tela, cor, False,
-                          [(320, 242), (325, 247), (330, 248),
-                           (335, 247), (340, 242)], 2)
+                          [p(320, 242), p(325, 247), p(330, 248),
+                           p(335, 247), p(340, 242)], 2)
     elif expressao == "morto":
         pygame.draw.lines(tela, cor, False,
-                          [(320, 248), (325, 243), (330, 242),
-                           (335, 243), (340, 248)], 2)
+                          [p(320, 248), p(325, 243), p(330, 242),
+                           p(335, 243), p(340, 248)], 2)
     elif expressao == "preocupado":
         pygame.draw.lines(tela, cor, False,
-                          [(322, 245), (327, 242), (333, 242), (338, 245)], 2)
+                          [p(322, 245), p(327, 242), p(333, 242),
+                           p(338, 245)], 2)
     else:
-        pygame.draw.line(tela, cor, (322, 244), (338, 244), 2)
+        pygame.draw.line(tela, cor, p(322, 244), p(338, 244), 2)
 
 
-def desenhar_forca(tela, erros, expressao="normal", garantir_cabeca=False):
-    """Desenha a estrutura, as partes do boneco e o rosto."""
-    pygame.draw.line(tela, COR_SUAVE, (90, 500), (360, 500), 6)
-    pygame.draw.line(tela, COR_SUAVE, (150, 500), (150, 170), 6)
-    pygame.draw.line(tela, COR_SUAVE, (150, 170), (330, 170), 6)
-    pygame.draw.line(tela, COR_SUAVE, (330, 170), (330, 200), 4)
+def desenhar_parte(tela, parte, progresso=1.0, deslocamento=(0, 0)):
+    """Desenha uma parte do boneco; `progresso` de 0 a 1 anima o traço."""
+    dx, dy = deslocamento
+    if parte[0] == "circulo":
+        raio = max(1, int(parte[2] * progresso))
+        centro = (parte[1][0] + dx, parte[1][1] + dy)
+        pygame.draw.circle(tela, COR_ERRO, centro, raio, 4)
+    else:
+        inicio = (parte[1][0] + dx, parte[1][1] + dy)
+        fim = (parte[2][0] + dx, parte[2][1] + dy)
+        x = inicio[0] + (fim[0] - inicio[0]) * progresso
+        y = inicio[1] + (fim[1] - inicio[1]) * progresso
+        pygame.draw.line(tela, COR_ERRO, inicio, (x, y), 4)
 
-    for parte in PARTES_CORPO[:erros]:
-        if parte[0] == "circulo":
-            pygame.draw.circle(tela, COR_ERRO, parte[1], parte[2], 4)
-        else:
-            pygame.draw.line(tela, COR_ERRO, parte[1], parte[2], 4)
+
+def desenhar_forca(tela, erros, expressao="normal", garantir_cabeca=False,
+                   animacao=None, deslocamento=(0, 0)):
+    """Desenha a estrutura, as partes do boneco e o rosto.
+
+    `animacao` é uma tupla (indice_da_parte, ticks_iniciais) usada para
+    animar a última parte desenhada. `deslocamento` move o boneco na
+    animação final de enforcamento.
+    """
+    dx, dy = deslocamento
+    pygame.draw.line(tela, COR_MADEIRA, (90, 500), (360, 500), 8)
+    pygame.draw.line(tela, COR_MADEIRA, (150, 500), (150, 170), 8)
+    pygame.draw.line(tela, COR_MADEIRA, (150, 170), (330, 170), 8)
+    pygame.draw.line(tela, COR_MADEIRA, (330, 170), (330 + dx, 200 + dy), 5)
+
+    mostrar_rosto = True
+    for indice, parte in enumerate(PARTES_CORPO[:erros]):
+        progresso = 1.0
+        if animacao is not None and indice == animacao[0]:
+            decorrido = pygame.time.get_ticks() - animacao[1]
+            progresso = min(1.0, max(0.0, decorrido / 220))
+            if indice == 0 and progresso < 0.65:
+                mostrar_rosto = False
+        desenhar_parte(tela, parte, progresso, deslocamento)
 
     if erros >= 1 or garantir_cabeca:
         if erros == 0:
-            pygame.draw.circle(tela, COR_ERRO, (330, 230), 30, 4)
-        desenhar_rosto(tela, expressao)
+            pygame.draw.circle(tela, COR_ERRO, (330 + dx, 230 + dy), 30, 4)
+        if mostrar_rosto:
+            desenhar_rosto(tela, expressao, deslocamento)
+
+
+def calcular_enforcamento(partida):
+    """Calcula o balanço do boneco na tela de derrota.
+
+    Primeiro o corpo cai alguns pixels; depois balança como um pêndulo,
+    perdendo força com o tempo. Devolve uma tupla (dx, dy).
+    """
+    if partida.get("resultado") != "DERROTA":
+        return (0, 0)
+    inicio = partida.get("fim_inicio", 0)
+    if not inicio:
+        return (0, 0)
+
+    decorrido = pygame.time.get_ticks() - inicio
+    queda = min(1.0, decorrido / 450)
+    dy = int(22 * queda)
+    if decorrido <= 450:
+        return (0, dy)
+
+    tempo = (decorrido - 450) / 1000
+    amortecimento = max(0.0, 1 - tempo / 3)
+    dx = int(math.sin(tempo * 6) * 9 * amortecimento)
+    return (dx, dy)
 
 
 def desenhar_palavra(tela, partida, fontes):
@@ -557,29 +786,74 @@ def desenhar_teclado(tela, partida, fontes, mouse_pos):
                 fundo, cor_texto = (32, 84, 60), COR_ACERTO
             else:
                 fundo, cor_texto = (80, 36, 44), COR_ERRO
+        elif retangulo.collidepoint(mouse_pos):
+            fundo, cor_texto = COR_DESTAQUE, COR_FUNDO
         else:
             fundo, cor_texto = COR_BOTAO, COR_TEXTO
 
         pygame.draw.rect(tela, fundo, retangulo, border_radius=8)
+        if letra not in partida["letras"] and retangulo.collidepoint(mouse_pos):
+            pygame.draw.rect(tela, COR_TEXTO, retangulo, width=2,
+                             border_radius=8)
         desenhar_texto(tela, letra, fontes["texto"], cor_texto,
                        centro=retangulo.center)
 
 
+def montar_dica(partida):
+    """Devolve o texto de tema e dica conforme o nível e os erros.
+
+    No modo fácil (e sem nível), a dica aparece desde o início.
+    No médio e no difícil, ela só é liberada após ERROS_PARA_REVELAR erros.
+    """
+    categoria = partida["palavra"]["categoria"]
+    nivel = partida.get("dificuldade")
+    bloqueada = (
+        nivel in ("MEDIO", "DIFICIL")
+        and partida["erros"] < ERROS_PARA_REVELAR
+    )
+
+    if bloqueada:
+        faltam = ERROS_PARA_REVELAR - partida["erros"]
+        plural = "letra" if faltam == 1 else "letras"
+        return "Categoria: ???", f"??? — erre mais {faltam} {plural} para liberar."
+
+    return (
+        f"Categoria: {categoria}",
+        DICAS_CATEGORIA.get(categoria, "Pense no tema da palavra."),
+    )
+
+
 def desenhar_jogo(tela, partida, fontes, mouse_pos):
     """Desenha a tela de jogo: palavra, forca, teclado e balão de fala."""
-    expressao = "preocupado" if partida["erros"] >= max(1, MAX_ERROS - 1) else "normal"
+    max_erros = partida["max_erros"]
+    nivel = partida.get("dificuldade")
+    if nivel in DIFICULDADES:
+        rotulo_nivel = DIFICULDADES[nivel]["rotulo"]
+    else:
+        rotulo_nivel = "PERSONALIZADO"
+    expressao = (
+        "preocupado" if partida["erros"] >= max(1, max_erros - 1) else "normal"
+    )
 
-    desenhar_texto(tela, f"Categoria: {partida['palavra']['categoria']}",
-                   fontes["pequena"], COR_SUAVE, centro=(LARGURA // 2, 30))
-    desenhar_texto(tela, f"Dica: {partida['palavra']['dica']}",
+    tema, dica = montar_dica(partida)
+    desenhar_texto(
+        tela,
+        f"{tema}  |  Nível: {rotulo_nivel}",
+        fontes["pequena"], COR_SUAVE, centro=(LARGURA // 2, 30),
+    )
+    desenhar_texto(tela, f"Dica: {dica}",
                    fontes["texto"], COR_AVISO, centro=(LARGURA // 2, 62))
 
     desenhar_palavra(tela, partida, fontes)
-    desenhar_forca(tela, partida["erros"], expressao)
+
+    animacao = None
+    if partida.get("anim_erro", -1) >= 0:
+        animacao = (partida["anim_erro"], partida["anim_inicio"])
+    desenhar_forca(tela, partida["erros"], expressao, animacao=animacao)
 
     # Caixas com erros e pontos.
     caixas = (
-        ("ERROS", f"{partida['erros']} / {MAX_ERROS}", COR_ERRO),
+        ("ERROS", f"{partida['erros']} / {max_erros}", COR_ERRO),
         ("PONTOS", str(partida["pontos"]), COR_ACERTO),
     )
     for indice, (rotulo, valor, cor) in enumerate(caixas):
@@ -591,7 +865,8 @@ def desenhar_jogo(tela, partida, fontes, mouse_pos):
                        topleft=(caixa.x + 14, caixa.y + 28))
 
     desenhar_balao(tela, partida["mensagem"], fontes["texto"], 400, 215, 430,
-                   (365, 245), "esquerda", partida["mensagem_cor"])
+                   (365, 245), "esquerda", partida["mensagem_cor"],
+                   inicio=partida.get("balao_inicio"))
     desenhar_teclado(tela, partida, fontes, mouse_pos)
 
     desenhar_texto(tela, "ESC volta ao menu", fontes["pequena"],
@@ -605,13 +880,18 @@ def desenhar_fim(tela, partida, fontes, mouse_pos):
     titulo = "VOCÊ VENCEU!" if venceu else "FIM DE JOGO"
     expressao = "feliz" if venceu else "morto"
     frase = FRASE_VITORIA if venceu else FRASE_DERROTA
+    max_erros = partida["max_erros"]
 
     # Boneco no estado em que terminou a partida.
+    # Na derrota ele cai e balança enforcado.
     desenhar_texto(tela, "O BONECO", fontes["pequena"], COR_SUAVE,
                    centro=(230, 100))
-    desenhar_forca(tela, partida["erros"], expressao, garantir_cabeca=True)
+    deslocamento = calcular_enforcamento(partida)
+    desenhar_forca(tela, partida["erros"], expressao, garantir_cabeca=True,
+                   deslocamento=deslocamento)
     desenhar_balao(tela, frase, fontes["texto"], 400, 80, 430,
-                   (365, 220), "baixo", cor)
+                   (365, 220), "baixo", cor,
+                   inicio=partida.get("balao_inicio"))
 
     # Painel com o resultado.
     painel = pygame.Rect(400, 230, 460, 380)
@@ -623,7 +903,7 @@ def desenhar_fim(tela, partida, fontes, mouse_pos):
                    fontes["texto"], COR_TEXTO, centro=(630, 340))
     desenhar_texto(tela, f"Pontuação: {partida['pontos']} pontos",
                    fontes["texto"], COR_DESTAQUE, centro=(630, 385))
-    desenhar_texto(tela, f"Erros cometidos: {partida['erros']} de {MAX_ERROS}",
+    desenhar_texto(tela, f"Erros cometidos: {partida['erros']} de {max_erros}",
                    fontes["texto"], COR_SUAVE, centro=(630, 425))
 
     if not partida["salvo"]:
@@ -641,7 +921,7 @@ def desenhar_fim(tela, partida, fontes, mouse_pos):
 
 def desenhar_tela(tela, estado, partida, fontes, mouse_pos):
     """Escolhe qual tela desenhar de acordo com o estado atual."""
-    tela.fill(COR_FUNDO)
+    desenhar_fundo(tela, pygame.time.get_ticks())
 
     if estado == "menu":
         desenhar_menu(tela, fontes, mouse_pos)
@@ -661,12 +941,13 @@ def desenhar_tela(tela, estado, partida, fontes, mouse_pos):
 def main():
     """Laço principal do jogo: inicializa o Pygame e roda até o jogador sair."""
     pygame.init()
-    pygame.display.set_caption("Forca - Projeto de Python")
+    pygame.display.set_caption("Forca Noir - Projeto de Python")
     tela = pygame.display.set_mode((LARGURA, ALTURA))
     relogio = pygame.time.Clock()
 
     fontes = criar_fontes()
     criar_botoes_letras()
+    preparar_estrelas()
 
     estado = "menu"
     partida = None
