@@ -558,31 +558,49 @@ def desenhar_instrucoes(tela, fontes, mouse_pos):
                    centro=(LARGURA // 2, 70))
 
     config = DIFICULDADES[DIFICULDADE_ATUAL]
-    linhas = [
+
+    esquerda = [
         ("OBJETIVO", True),
-        ("Descubra a palavra secreta antes de completar o boneco.", False),
+        ("Descubra a palavra antes de completar o boneco.", False),
+        ("Se o boneco completar, a partida termina.", False),
         ("", False),
         ("COMO JOGAR", True),
-        ("Clique nas letras da tela ou use o teclado do computador.", False),
-        (f"Cada letra certa vale {PONTOS_POR_ACERTO} pontos.", False),
-        ("Cada letra errada desenha uma parte do boneco.", False),
-        (f"Nível atual: {config['rotulo']} — {config['descricao']}, "
-         f"até {config['max_erros']} erros.", False),
-        (f"Ao vencer, você ganha {BONUS_POR_ERRO_RESTANTE} pontos por erro restante.", False),
+        ("Clique nas letras ou use o teclado.", False),
+        ("Letra errada: desenha uma parte do boneco.", False),
         ("Letras repetidas não contam como erro.", False),
+        ("", False),
+        ("HISTÓRICO", True),
+        ("Cada partida é salva em historico.txt.", False),
+        ("Consulte no menu HISTÓRICO.", False),
+    ]
+    direita = [
+        ("NÍVEIS", True),
+        (f"Nível atual: {config['rotulo']}.", False),
+        ("Troque no botão NÍVEL do menu.", False),
+        ("Fácil: até 6 letras, 6 erros.", False),
+        ("Médio: 7 a 8 letras, 5 erros.", False),
+        ("Difícil: 9+ letras, 4 erros.", False),
+        ("", False),
+        ("DICA", True),
+        ("Fácil: categoria e dica desde o início.", False),
+        ("Médio/Difícil: liberadas após 3 erros.", False),
+        ("", False),
+        ("PONTUAÇÃO", True),
+        (f"Letra certa: +{PONTOS_POR_ACERTO} pontos.", False),
+        (f"Vitória: +{BONUS_POR_ERRO_RESTANTE} por erro restante.", False),
         ("", False),
         ("ATALHOS", True),
         ("ESC volta ao menu.", False),
-        ("Feche a janela para encerrar o jogo.", False),
     ]
 
-    y = 125
-    for texto, destaque in linhas:
-        if texto:
-            fonte = fontes["texto"] if destaque else fontes["pequena"]
-            cor = COR_AVISO if destaque else COR_TEXTO
-            desenhar_texto(tela, texto, fonte, cor, topleft=(80, y))
-        y += 34 if destaque else 28
+    for coluna, x in ((esquerda, 70), (direita, 480)):
+        y = 118
+        for texto, destaque in coluna:
+            if texto:
+                fonte = fontes["texto"] if destaque else fontes["pequena"]
+                cor = COR_AVISO if destaque else COR_TEXTO
+                desenhar_texto(tela, texto, fonte, cor, topleft=(x, y))
+            y += 29 if destaque else 23
 
     desenhar_botao(tela, obter_botao_voltar(), "VOLTAR AO MENU",
                    fontes["subtitulo"], mouse_pos)

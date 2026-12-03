@@ -26,7 +26,7 @@ a palavra; servem apenas para indicar o assunto, deixando o desafio maior.
 3. Cada letra certa vale **10 pontos**.
 4. Cada letra errada desenha uma parte do boneco. O limite é o do nível
    escolhido (a constante `MAX_ERROS`, padrão **6**, continua valendo para
-   chamadas sem nível).
+   chamadas sem nível). Se o boneco completar, a partida termina em derrota.
 5. Ao vencer, o jogador ganha `BONUS_POR_ERRO_RESTANTE` pontos por erro que
    ainda não cometeu (valor padrão: **5**).
 6. Letras repetidas não contam como erro.
